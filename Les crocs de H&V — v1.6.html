@@ -1,0 +1,353 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Les crocs de H&amp;V — v1.6</title>
+<meta name="claude:search" content="Un jeu de rôle textuel chez les mercenaires du désert d'Eldoria, l'organisation H&V de Hyène et Vautour. On accepte des contrats, on combat au tour par tour et on monte en grade jusqu'au duel final.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Rye&display=swap">
+<style>
+/* Fiche de mercenaire en haut, scène au milieu, actions en grille */
+:root{--bg:#dcc9a6;--page:#f1e6cf;--fg:#2a1d14;--mute:#6b5643;--line:#b59c74;--blood:#96251c;--water:#0f6670;--t:"Rye",Georgia,serif;--f:"Barlow",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1512;--page:#2a201a;--fg:#f0e3ca;--mute:#b4a083;--line:#544232;--blood:#ef7b66;--water:#66c3c9;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1512;--page:#2a201a;--fg:#f0e3ca;--mute:#b4a083;--line:#544232;--blood:#ef7b66;--water:#66c3c9;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:17px/1.55 var(--f)}
+main{max-width:620px;margin:0 auto;padding-block:18px 36px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2{font-family:var(--t);font-weight:400;text-wrap:balance}
+h1{font-size:1.5rem;margin:0 0 8px}h2{font-size:1.25rem;margin:0 0 .5em;outline:none}
+.fiche{display:flex;flex-wrap:wrap;gap:4px 18px;font-weight:600;font-variant-numeric:tabular-nums;border-block:2px solid var(--line);padding:8px 0}
+.scene{background:var(--page);border:2px solid var(--line);padding:18px;margin-top:14px}
+.scene p{margin:0 0 .7em}
+.pv{margin:10px 0}.pv span{display:flex;justify-content:space-between;font-weight:600}
+.pv div{height:12px;border:1px solid var(--line)}.pv i{display:block;height:100%;background:var(--blood);transition:width .3s}.pv.moi i{background:var(--water)}
+.intent{border:2px dashed var(--blood);padding:10px 12px;font-weight:600}
+.log{color:var(--mute);min-height:1.5em}
+.actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:14px}
+button{font:600 1rem/1.3 var(--f);color:var(--fg);background:var(--page);border:2px solid var(--line);border-radius:2px;padding:12px;text-align:left;cursor:pointer}
+button small{display:block;font-weight:400;color:var(--mute)}
+button:hover:not(:disabled){border-color:var(--blood)}
+button:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+.reset{margin-top:18px;font-size:.85rem;padding:8px 10px}
+.save-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.save-tools button{font-size:.88rem;padding:9px 11px}
+.save-status{color:var(--mute);font-size:.82rem;margin:8px 0 0}
+.save-tools input{display:none}
+#admin{margin-top:12px;padding:12px;border:2px dashed var(--blood);background:var(--page)}
+#admin label{display:block;font-weight:600;margin-bottom:4px}
+.adm-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+#admin input{font:inherit;width:9rem;max-width:100%;padding:8px;background:var(--bg);color:var(--fg);border:2px solid var(--line)}
+#admin button{font-size:.9rem;padding:9px 12px}
+#admin p{margin:0;color:var(--mute);font-size:.85rem;min-height:1.2em}
+#saveBox{width:100%;box-sizing:border-box;margin-top:8px;font:12px/1.4 ui-monospace,monospace;background:var(--page);color:var(--fg);border:2px solid var(--line);padding:8px}
+@media(max-width:420px){.actions{grid-template-columns:1fr}.scene{padding:14px}.fiche{gap:4px 12px}}
+</style>
+<main>
+<h1>Les crocs de H&amp;V <small style="font:600 .55em var(--f);color:var(--mute)">v1.6</small></h1>
+<div class="fiche" id="fiche"></div>
+<section class="scene" aria-live="polite"><h2 id="titre" tabindex="-1"></h2><div id="corps"></div></section>
+<div class="actions" id="actions"></div>
+<div class="save-tools" aria-label="Gestion de la sauvegarde">
+<button type="button" id="exportSave">Exporter (copier le texte)</button>
+<button type="button" id="importSaveButton">Importer un fichier</button>
+<button type="button" id="importText">Importer le texte collé</button>
+<input type="file" id="importSave" accept="application/json,.json">
+<button type="button" id="adminBtn">Admin</button>
+<button type="button" id="diff"></button>
+<button type="button" id="newGame">Nouvelle partie</button>
+</div>
+<textarea id="saveBox" rows="6" hidden aria-label="Sauvegarde au format texte"></textarea>
+<section id="admin" hidden aria-label="Panneau admin">
+<div id="adminLock"><label for="adminCode">Code admin</label>
+<div class="adm-row"><input id="adminCode" type="password" autocomplete="off"><button type="button" id="adminOk">Valider</button></div></div>
+<div id="adminTools" hidden>
+<div class="adm-row"><label for="adminF">Force</label><input id="adminF" type="number" min="1" max="999"></div>
+<div class="adm-row"><label for="adminE">Endurance (PV max)</label><input id="adminE" type="number" min="1" max="9999"></div>
+<div class="adm-row"><button type="button" id="adminApply">Appliquer</button><button type="button" id="adminClose">Verrouiller</button></div>
+</div>
+<p id="adminMsg" role="status"></p>
+</section>
+<p class="save-status" id="saveStatus" role="status">Sauvegarde automatique activée.</p>
+</main>
+<script>
+const GRADES=["Grain de sable","Chacal","Faucon","Lieutenant","Croc des frères"], SEUILS=[30,75,125,185];
+// ennemi : [nom, pv, force, chance de bluff]
+const CONTRATS=[
+[{t:"Le voleur d'eau",p:"Un homme perce les outres de la caravane de H&V. Le contremaître veut qu'on le lui ramène.",e:["Voleur d'eau",22,5,0],or:15,r:12},
+ {t:"Escorte vers la mine",p:"Trois chariots de vivres doivent atteindre la mine. Des pillards rôdent près du canyon.",e:["Pillard du canyon",28,5,0],or:20,r:15}],
+[{t:"Une prime à toucher",p:"Un déserteur de l'armée privée d'un seigneur local se cache dans un caravansérail. Sa tête vaut cher.",e:["Déserteur",40,7,0],or:30,r:18},
+ {t:"La révolte du puits",p:"Un village refuse de payer l'eau. Son champion, une femme armée d'une pioche, barre la route.",e:["Championne du puits",46,7,.1],or:28,r:20}],
+[{t:"Le convoi de polynôle",p:"Un convoi rival transporte du polynôle. Hyène veut la cargaison, sans une étincelle.",e:["Garde du convoi",56,9,.15],or:45,r:24},
+ {t:"Le ver des sables",p:"Quelque chose avale les mineurs la nuit. Personne d'autre ne veut descendre.",e:["Ver des sables",70,9,0],or:50,r:28}],
+[{t:"Les hommes de la Maison Djima",p:"Un capitaine de la Maison Djima veut reprendre une concession. Il faut l'en dissuader.",e:["Capitaine Djima",76,11,.2],or:65,r:30},
+ {t:"Le traître",p:"Un ancien de H&V vend vos itinéraires. Il connaît tes gestes, et il sait mentir avec les siens.",e:["Le traître",72,11,.35],or:70,r:34}],
+[{t:"Contrat d'exception",p:"Une caravane entière a disparu. Tu pars seul la reprendre.",e:["Chef des pillards",90,12,.2],or:90,r:20}]];
+const EPREUVES=[["Sable rouge, l'instructeur",34,6,0,"Pour porter le brassard, il faut tenir debout devant l'instructeur."],["Nadra la Vive",54,8,.1,"Les Chacals ne laissent monter personne sans le tester. Nadra se porte volontaire."],["Borak le Mur",82,10,.15,"Borak commande les Faucons depuis six ans. Il n'a pas l'intention de partager."],["La Lame de Vautour",96,12,.25,"Vautour envoie sa meilleure lame. Les deux frères regardent."]];
+// Histoires : p = paragraphes, c = choix [texte, aide, effets]. Effets : to, combat, or, cout, r, f, max, eau, t (territoire), al:[pays, accord]
+const H={
+// Acte I : une histoire par grade
+h0:{t:"La nuit de l'enfant",p:["Un gamin vole une galette à la cantine. La règle du camp est connue : le vol se paie cher. Les gardes l'empoignent devant tout le monde.","Hyène arrive en sifflotant. Il regarde le pain, puis l'enfant. « On dirait moi à son âge. J'avais moins de cheveux et beaucoup moins de jugeote. » Quelques mercenaires rient, mais Vautour ne sourit pas.","« Une règle qu'on n'applique pas devient une promesse vide », tranche Vautour. Hyène lui répond doucement : « Une règle qui ne sait pas faire d'exception devient une prison. » Les deux frères se taisent. Pour la première fois, tu comprends que leur entente n'est pas aussi simple qu'elle en a l'air."],c:[["Prendre la faute sur toi","Hyène te devra une explication",{r:12,pv:-10,to:"h0b"}],["Rester à l'écart","Vautour remarque ton sang-froid",{or:10,fin:"L'enfant est renvoyé aux cuisines sous surveillance. Hyène ne te regarde plus de la même façon ; Vautour, lui, incline brièvement la tête."}]]},
+h0b:{t:"Une dette",p:["La punition te laisse épuisé. Le soir, l'enfant revient avec une gourde. Il s'appelle Ilan et connaît toutes les citernes oubliées du désert.","Hyène attend près de l'entrée de ta tente. Sans son sourire habituel, il t'explique qu'il a grandi dans un camp où les faibles disparaissaient. « J'ai juré que H&V ne serait pas ça. »","Au loin, Vautour monte la garde. Hyène suit ton regard : « Lui aussi a fait ce serment. Il pense seulement qu'il faut parfois serrer le poing pour le tenir. »"],c:[["Accepter l'amitié d'Ilan","Une gourde et un allié",{eau:1,compagnon:"ilan",fin:"Ilan devient tes yeux dans le camp. Il rejoint ton équipe. En combat, il repère les feintes et peut jeter du sable à la face de l'ennemi. Au camp, il part en reconnaissance : cherche ses actions sous le tableau des contrats."}]]},
+h1:{t:"La dette de Nadra",p:["Nadra a un frère retenu chez un marchand d'hommes. Elle n'a pas assez d'or et refuse de demander de l'aide aux deux frères. « Hyène paiera, puis me le rappellera à chaque repas. Vautour exigera que je signe une dette. Je préfère encore me débrouiller. »","Quand tu évoques leur nom, Nadra serre les dents. Elle a servi sous leurs ordres avant toi. Elle sait qu'ils ne sont pas des monstres, mais elle a vu leur fraternité devenir une frontière : ceux qui sont dedans sont protégés ; ceux qui sont dehors doivent prouver leur valeur.","Le soir, tu surprends une dispute derrière la tente de commandement. Hyène veut envoyer une équipe libérer le prisonnier. Vautour refuse de risquer quatre hommes pour une affaire qui n'est pas la leur. Aucun ne cède. Au matin, ils te laissent décider."],c:[["Payer la dette","40 or · Nadra gagne ton respect, mais reste indépendante",{cout:40,r:25,f:1,fin:"Nadra libère son frère sans devoir sa vie aux chefs. Hyène ne réclame rien ; Vautour note seulement que tu as payé de ta poche. Nadra te remercie, mais elle tient à gagner son grade par elle-même : elle ne te fera aucun cadeau à l'épreuve."}],["Forcer la porte avec elle","Un combat · libération directe",{combat:["Marchand et ses gardes",55,8,.1],r:25,al:["nadra","oui"],compagnon:"nadra",fin:"Le frère est libre. Hyène accueille les deux rescapés au camp. Vautour fait mine de désapprouver, mais il ordonne qu'on leur prépare une place près du feu. Nadra surveille désormais ton dos et te promet qu'elle ne te défiera jamais pour un grade. En combat, elle prend l'ennemi à revers et peut charger. Au camp, elle t'entraîne."}]]},
+h2:{t:"La carte brûlée",p:["Dans un fortin abandonné, tu trouves une moitié de carte menant à une citerne ancienne. Le papier porte deux signatures presque effacées : celles de Hyène et Vautour, bien avant la création de H&V.","Vautour te rejoint. Il ne te demande pas où tu as trouvé la carte. Il te demande si tu as lu le nom inscrit au dos : celui de leur mère, morte pendant une traversée du désert. « Nous avions juré de bâtir un refuge autour de cette citerne. Hyène voulait ouvrir l'eau à tous. Moi, je voulais d'abord assurer nos réserves. »","Il replie la carte avec précaution. « Nous avons fondé H&V pour ne plus dépendre des seigneurs. Mais mon frère croit encore qu'une bonne intention suffit à nourrir une armée. » Il te laisse choisir ce que tu feras de cette moitié de leur histoire."],c:[["La remettre à Vautour","60 or · confiance du stratège",{or:60,fin:"Vautour brûle la carte après l'avoir mémorisée. « Certaines promesses sont trop précieuses pour devenir des trésors. » Il te paie, mais tu sens qu'il vient de te confier un secret."}],["Garder la carte et chercher la citerne","Un combat · réserve d'eau",{combat:["Gardien de la citerne",70,9,.15],eau:3,r:15,fin:"La citerne est pleine. Tu en rapportes de quoi tenir plusieurs jours. Hyène comprend que tu as retrouvé le lieu de leur ancien serment ; Vautour ne te le pardonnera pas tout de suite."}]]},
+h3:{t:"Ce que Hyène sait",p:["Hyène t'invite à boire à l'écart des autres. Il n'y a pas de musique, pas de plaisanterie : seulement deux gobelets et une vieille carte du désert. « Vautour t'a parlé de notre mère ? Alors tu sais pourquoi nous avons fondé H&V. »","Il raconte leur première caravane, les nuits sans eau, les contrats acceptés pour acheter une citerne et les compagnons qu'ils ont perdus. Hyène voulait que chaque mercenaire puisse un jour quitter le désert avec assez d'or pour vivre. Vautour voulait bâtir une force que personne n'oserait plus chasser.","« On s'est promis de ne jamais se vendre. Pourtant, à chaque victoire, il veut davantage de soldats, davantage de réserves, davantage de contrôle. Et moi, je distribue des sourires comme si ça suffisait. » Hyène repose son gobelet. « Si Djima tombe, tu devras choisir ce que H&V devient. Aide-moi à ne pas oublier pourquoi on a commencé. »"],c:[["« Donne-moi un plan, pas un discours. »","20 renom · Hyène apprécie ta franchise",{r:20,fin:"Hyène rit enfin. « Voilà pourquoi Vautour te surveille : tu poses les questions qu'il n'aime pas. » Il te confie une bourse et une carte des routes Djima."}],["« Je jugerai sur vos actes. »","50 or · tu gardes tes distances",{or:50,fin:"« C'est juste », répond Hyène. Son sourire revient, mais il semble plus fatigué. Il te laisse une bourse. « Alors regarde bien, et ne nous laisse pas devenir les hommes que nous avons combattus. »"}]]},
+// Diplomatie
+cite:{t:"La Cité-État : la banque du monde",p:["Sous des colonnes blanches, un banquier du palais royal t'écoute. Seule banque d'Eldoria, la Cité-État ne donne rien. Elle prête."],c:[["Vendre du polynôle contre des armes","Accord sûr, gain modeste",{to:"cite2",al:["cite","commerce"],or:15}],["Emprunter une fortune","Beaucoup d'or, et une dette",{to:"cite2",al:["cite","dette"],or:250}]]},
+cite2:{t:"L'homme en gris",p:["À la sortie, un inconnu te propose « l'amitié de gens discrets » qui sauraient affaiblir la Maison Djima. Il porte un anneau sans blason."],c:[["Refuser","",{fin:"Il s'incline. Tu sens qu'on te suivra longtemps."}],["Écouter son offre","Or facile",{or:80,al:["cercle","oui"],fin:"Il te remet des lettres compromettantes sur les Djima, et ne demande rien. Pas encore."}]]},
+eaux:{t:"L'Empire des Eaux : le fils assassiné",p:["Depuis la mort de son fils, le souverain des Eaux ne vend plus une goutte au désert. « Apporte-moi le nom du meurtrier, et nous parlerons. »"],c:[["Interroger les gardes du prince","",{to:"eaux_g"}],["Fouiller les comptoirs du port","",{to:"eaux_p"}],["Accuser la Maison Djima sans preuve","Rapide et risqué",{to:"eaux_faux"}]]},
+eaux_g:{t:"Le garde qui boit",p:["Un ancien garde avoue avoir été payé pour quitter son poste, en pièces frappées dans la Cité-État."],c:[["Remonter la piste de l'argent","",{to:"eaux_p"}]]},
+eaux_p:{t:"Le registre",p:["Un registre du port mène à un tueur à gages encore en ville. Il sort sa lame avant que tu aies fini ta question."],c:[["Le prendre vivant","Un combat",{combat:["Tueur à gages",110,11,.35],to:"eaux_v"}]]},
+eaux_v:{t:"Le nom",p:["Le tueur parle. Un intendant de la Maison Djima a payé, pour que le désert accuse ses voisins et serre les rangs. Le souverain pleure en silence, puis ouvre ses vannes."],c:[["Sceller l'accord de l'eau","Trois gourdes, territoire +6 %",{al:["eaux","preuve"],eau:3,t:6,fin:"Les caravanes d'eau suivent désormais ton étendard."}]]},
+eaux_faux:{t:"Le doute",p:["« Une accusation n'est pas un nom. » Le souverain te fait raccompagner à la frontière."],c:[["Reprendre l'enquête plus tard","",{fin:"Il te faudra des preuves."}]]},
+valdo:{t:"Valdoria : l'offre de l'ancien Empire",p:["À Hauterive, le conseiller du roi propose trois cents soldats. En échange, Valdoria veut un droit sur vos mines, « comme au bon vieux temps »."],c:[["Accepter les soldats","Ennemis Djima affaiblis, mais à quel prix",{al:["valdo","soldats"],t:5,fin:"Les bannières de Valdoria flottent à côté des tiennes. Des vieux du désert crachent par terre."}],["N'acheter que des armes","100 or, force +2",{cout:100,al:["valdo","armes"],f:2,fin:"Tu repars avec de l'acier et sans maître."}],["Claquer la porte","",{r:20,fin:"Au camp, on raconte que tu as dit non à un roi."}]]},
+nostri:{t:"Les Nostris : la chasse",p:["Au continent du Nord, le chef de meute ne lit aucun traité. « Tue le loup avec nous, ou rentre chez toi. » La neige te brûle plus que le sable."],c:[["Chasser le loup géant","Un combat",{combat:["Loup géant",140,12,.1],to:"nostri2"}],["Offrir de l'or","Il risque de mal le prendre",{to:"nostri_non"}]]},
+nostri2:{t:"La viande partagée",p:["Autour du feu, on te sert la meilleure viande du monde. Le chef de meute te marque le front avec la cendre."],c:[["Jurer le pacte de chasse","Force +3, territoire +4 %",{al:["nostri","pacte"],f:3,t:4,fin:"Quarante guerriers aux yeux noirs embarquent avec toi."}]]},
+nostri_non:{t:"L'or ne se mange pas",p:["Le chef jette ta bourse aux chiens. La meute rit."],c:[["Repartir","",{fin:"Il faudra revenir chasser."}]]}
+};
+const PAYS=[["cite","La Cité-État"],["eaux","L'Empire des Eaux"],["valdo","Valdoria"],["nostri","Les Nostris"]];
+const FRONTS=[
+["La bataille des puits","La Maison Djima tient les trois grands puits. Qui tient l'eau tient les villages.",["Général des puits",130,12,.2],10],
+["Le siège de la concession","La plus riche réserve de polynôle est ceinte de murs. Une étincelle de trop et tout saute.",["Colosse de la concession",170,13,.15],12],
+["Le palais des sables","La dernière garde de la Maison Djima t'attend au pied du trône.",["Maître d'armes Djima",180,14,.35],14]];
+const FINS2={
+fin_pacte:["Le pacte des sables","Ysra Djima garde son nom et perd son pouvoir sur l'eau. Un conseil de villages la partage. La paix est fragile, et c'est la première depuis des années."],
+fin_trone:["Le trône de sable","La Maison Djima part en exil. Tu t'assieds là où elle siégeait. Ceux qui t'acclament attendent de l'eau dès demain."],
+fin_libres:["Le désert libre","Tu brises le sceau des Djima et ne prends rien à sa place. Les villages se gouvernent. Certains se battront, beaucoup boiront enfin."]};
+
+Object.assign(H,{
+h0n:{t:"La gourde percée",p:["Au réveil, tes gourdes sont trouées. Quelqu'un du camp a voulu te rappeler que les nouveaux boivent en dernier."],c:[["Chercher le coupable","Un combat",{combat:["Rival jaloux",26,5,0],r:14,fin:"Le rival s'excuse à genoux. On respecte ça, ici."}],["Réparer en silence","",{eau:1,fin:"Tu recolles la gourde à la poix. Elle fuit un peu, mais tient."}]]},
+h1n:{t:"Le chien de Vautour",p:["Vautour te demande de nourrir son chien de garde, que personne n'ose approcher. Tu comprends que c'est un test, et qu'il regarde."],c:[["Lancer la viande de loin","",{or:10,fin:"Le chien mange. Vautour hausse une épaule."}],["La lui donner de la main","Un combat",{combat:["Chien de Vautour",38,6,0],r:22,f:1,fin:"Le chien te suit désormais comme une ombre. Vautour ne dit rien, mais il a vu."}]]},
+h2n:{t:"Les lettres de la mère",p:["Un jeune Chacal de ta section reçoit chaque mois une lettre qu'il ne sait pas lire. Il te la tend sans un mot. Le village n'a plus d'eau."],c:[["Lui lire la vérité","",{r:10,fin:"Il pleure, puis retourne à son poste. Il te devra quelque chose."}],["Envoyer 50 or à sa famille","50 or",{cout:50,r:30,fin:"Une caravane part avec ton nom sur la sacoche."}],["Lui mentir","",{fin:"Il sourit toute la soirée. Tu n'es pas fier."}]]},
+h3n:{t:"Le duel d'honneur",p:["Le capitaine d'une bande rivale t'accuse d'avoir marché sur ses terres. Devant ses hommes, il te propose un duel ou une amende."],c:[["Accepter le duel","Un combat",{combat:["Capitaine rival",80,11,.25],r:35,or:60,fin:"Sa bande te salue de loin. Elle ne t'oubliera pas."}],["Payer l'amende","80 or",{cout:80,fin:"Il empoche et rit. Tes hommes ne rient pas."}]]},
+h4n:{t:"La fiole disputée",p:["Deux mineurs se disputent une fiole de polynôle. Hyène, amusé, se tourne vers toi : « Tranche. »"],c:[["Partager en deux","",{r:15,fin:"Aucun n'est content. Hyène applaudit."}],["Donner à l'ancien","",{or:40,fin:"L'ancien te remercie d'un geste. Le jeune te surveillera."}],["Garder la fiole","",{or:80,fin:"Hyène rit aux larmes : « On garde ce qu'on prend. »"}]]},
+x1:{t:"Les déserteurs de Djima",p:["Une vingtaine de soldats de la Maison Djima déposent leurs armes devant ton camp. Leur sergent, lui, refuse de se rendre."],c:[["Les enrôler","",{t:3,fin:"Ils connaissent les routes, les patrouilles et les mots de passe."}],["Les renvoyer chez eux avec de l'eau","Eau +1",{eau:1,fin:"L'un d'eux te souffle l'emplacement d'un puits caché."}],["Affronter le sergent","Un combat",{combat:["Sergent Djima",85,10,.2],t:2,or:60,fin:"Le sergent plie le genou. Ses hommes te suivent."}]]},
+x3:{t:"La caravane des brûlés",p:["Des réfugiés de villages incendiés te supplient de les escorter jusqu'au sud. Des pillards les suivent depuis trois jours."],c:[["Les escorter","Un combat",{combat:["Pillards",100,11,.2],t:4,eau:2,fin:"Les réfugiés s'installent près de tes puits et jurent de te servir."}],["Leur donner de l'eau et passer","Eau -1",{eau:-1,fin:"Tu n'as pas de place pour eux."}]]},
+x5:{t:"Le puits empoisonné",p:["Dans un village, le puits a été souillé pendant la nuit. Les traces mènent chez la Maison Djima."],c:[["Faire venir l'eau de l'Empire des Eaux","Accord requis",{req:"eaux",t:5,fin:"Le village jure fidélité à celui qui l'a désaltéré."}],["Traquer l'empoisonneur","Un combat",{combat:["Empoisonneur",95,11,.3],t:3,or:50,fin:"Il avoue tout. Les villageois te portent en triomphe."}],["Passer ton chemin","",{fin:"Le village se vide en une semaine."}]]}
+});
+
+Object.assign(H,{
+ci2:{t:"La carte d'Ilan",p:["Ilan déroule un morceau de cuir couvert de traits minuscules. Depuis qu'il sait marcher, il dessine les citernes oubliées du désert : une pierre plate ici, un figuier mort là, un trou d'ombre qui sent l'humidité.","« Ma mère disait que l'eau n'appartient à personne, sauf à ceux qui se souviennent où elle est. » Il hésite, puis te montre une marque rouge : une citerne que la Maison Djima surveille sans savoir ce qu'elle garde."],c:[["Marquer la citerne sur ta propre carte","",{eau:3,lien:["ilan",1],fin:"Vous y retournez de nuit. Les outres se remplissent en silence. Ilan sourit pour la première fois depuis des jours."}],["Lui offrir une gourde neuve","12 or",{cout:12,lien:["ilan",2],fin:"Il serre la gourde contre lui. « Personne ne m'avait jamais rien donné sans raison. » Il te suivra plus loin, désormais."}]]},
+cn2:{t:"La botte de Nadra",p:["Nadra s'entraîne seule à l'aube, dans la poussière. Elle ne te regarde pas quand tu t'approches. « Mon frère est libre, mais le marchand court toujours. Il a un autre prisonnier à vendre cette semaine. »","Elle essuie sa lame. « Je peux t'apprendre une botte qu'on m'a apprise au prix de trois doigts cassés. Ou tu peux m'aider à finir ce marchand. À toi de voir ce dont H&V a besoin. »"],c:[["Apprendre la botte","Force +2",{f:2,lien:["nadra",1],fin:"Trois jours de bleus. Mais ton poignet sait désormais où frapper."}],["Finir le marchand avec elle","Un combat",{combat:["Marchand d'hommes",70,9,.1],or:60,lien:["nadra",2],fin:"Les cages sont ouvertes avant midi. Nadra ne dit rien. Elle pose seulement la main sur ton épaule, une seconde."}]]},
+ci3:{t:"Le chemin d'Ilan",p:["Ilan t'attend à l'écart du camp, la carte du désert étalée sous une pierre. Il a relié chaque citerne par des routes que même Vautour n'a jamais tracées.","« Si tu veux, dit-il, je peux faire de cette carte un réseau : des signaux, des relais, des cachettes. Quand les caravanes passeront, elles sauront où boire. Et quand les Djima passeront, ils ne trouveront plus rien. »"],c:[["Lui confier la carte entière","Territoire +3 %, eau +2",{t:3,eau:2,lien:["ilan",1],fin:"Ilan organise une dizaine de guetteurs en quelques jours. Le désert devient un peu plus à toi."}],["Le nommer éclaireur en chef","PV max +10",{max:10,lien:["ilan",1],fin:"Il se tient plus droit devant les autres. Le camp commence à le saluer."}]]},
+cn3:{t:"La lame de Nadra",p:["Nadra t'attend devant ta tente, une lame enveloppée dans un chiffon. Elle l'a forgée elle-même, avec le métal du premier fer qu'on a mis à son frère.","« Je ne la prête à personne, dit-elle. Je ne la donnerais pas non plus à H&V. À toi, peut-être. »"],c:[["Accepter sa lame","Force +3",{f:3,lien:["nadra",1],fin:"Elle est plus lourde que la tienne, mais elle chante dans ta main. Nadra hoche la tête, satisfaite."}],["La lui rendre et la nommer lieutenante","PV max +15",{max:15,lien:["nadra",1],fin:"Elle redresse les épaules. Les mercenaires qui l'appelaient « la boiteuse » se taisent."}]]}
+});
+const NOMC={ilan:"Ilan",nadra:"Nadra"},ROLEC={ilan:"éclaireur",nadra:"combattante"};
+const ont=k=>s.compagnons.includes(k);
+const NIV=k=>{const x=(s.lien&&s.lien[k])||0;return x>=7?3:x>=3?2:1};
+const MAXU=k=>NIV(k)>=2?2:1;
+const HG=[["h0","h0n"],["h1","h1n"],["h2","h2n"],["h3","h3n"],["h4n"]],X2=["x1","x3","x5"];
+const TRAITS={"Colosse de la concession":"cuirasse","Borak le Mur":"cuirasse","Capitaine rival":"cuirasse","Ver des sables":"rage","Capitaine Djima":"rage","Maître d'armes Djima":"rage","Chef des pillards":"rage","Hyène":"rage","Nadra la Vive":"rage"};
+const TXT={cuirasse:"Cuirassé : tes frappes directes font moitié moins de dégâts. Pare et feinte.",rage:"Enragé : sous la moitié de ses PV, il frappe 50 % plus fort."};
+const MULT=[.8,1,1.2],NOMD=["Facile","Normal","Difficile"];
+const ef=c=>c.t==="rage"&&c.pv<c.max/2?Math.round(c.f*1.5):c.f;
+const INTENTS={lourd:"arme levée très haut : un coup lourd se prépare.",rapide:"sur la pointe des pieds : une attaque rapide arrive.",garde:"derrière sa défense : il attend ton coup."};
+const KEY="crocs-hv-v2",LEGACY_KEY="crocs-hv",SAVE_VERSION=2;
+const VERSION_JEU="1.6";
+const init=()=>({v:"intro",g:0,r:0,or:0,pv:32,max:32,f:7,eau:2,lame:0,cuir:0,c:null,m:"",acte:1,t:3,al:{},front:0,vus:[],h:null,hRoot:null,compagnons:[],compagnon:null,d:1,lien:{ilan:0,nadra:0},cd:{ilan:0,nadra:0},ent:0});
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,Number.isFinite(Number(n))?Number(n):min));
+function normaliser(raw){
+  const d=init(); if(!raw||typeof raw!=="object")return d;
+  const out={...d};
+  for(const k of ["g","r","or","pv","max","f","eau","lame","cuir","acte","t","front"]){if(raw[k]!==undefined)out[k]=Number(raw[k]);}
+  out.g=clamp(out.g,0,4);out.r=clamp(out.r,0,99999);out.or=clamp(out.or,0,999999);out.max=clamp(out.max,1,9999);out.pv=clamp(out.pv,0,out.max);out.f=clamp(out.f,1,999);out.eau=clamp(out.eau,0,999);out.lame=clamp(out.lame,0,3);out.cuir=clamp(out.cuir,0,3);out.acte=out.acte===2?2:1;out.t=clamp(out.t,0,100);out.front=clamp(out.front,0,3);
+  const scenes=["intro","camp","camp2","combat","marche","tente","entre","ysra","front","hist","fin_fidele","fin_libre","fin_chef","fin_pacte","fin_trone","fin_libres"];
+  out.v=typeof raw.v==="string"&&(scenes.includes(raw.v)||/^contrat[0-4]$/.test(raw.v)||raw.v==="epreuve")?raw.v:"intro";
+  out.d=raw.d===undefined?1:clamp(raw.d,0,2);
+  out.lien={ilan:clamp(raw.lien&&raw.lien.ilan,0,999),nadra:clamp(raw.lien&&raw.lien.nadra,0,999)};out.cd={ilan:raw.cd&&raw.cd.ilan?1:0,nadra:raw.cd&&raw.cd.nadra?1:0};out.ent=clamp(raw.ent,0,99);
+  out.m=typeof raw.m==="string"?raw.m.slice(0,1000):"";
+  out.h=typeof raw.h==="string"&&H[raw.h]?raw.h:null;out.hRoot=typeof raw.hRoot==="string"&&H[raw.hRoot]?raw.hRoot:out.h;
+  const allowed={cite:["commerce","dette"],eaux:["preuve"],valdo:["soldats","armes"],nostri:["pacte"],cercle:["oui"],nadra:["oui"]};
+  out.al={};if(raw.al&&typeof raw.al==="object"&&!Array.isArray(raw.al)){for(const [k,values] of Object.entries(allowed))if(values.includes(raw.al[k]))out.al[k]=raw.al[k];}
+  out.vus=Array.isArray(raw.vus)?raw.vus.filter(x=>typeof x==="string"&&x.length<40).slice(0,100):[];
+  out.compagnons=Array.isArray(raw.compagnons)?[...new Set(raw.compagnons.filter(x=>["ilan","nadra"].includes(x)))]:[];
+  // Une ancienne sauvegarde qui avait déjà libéré le frère de Nadra conserve cette alliée.
+  if(out.al.nadra==="oui"&&!out.compagnons.includes("nadra"))out.compagnons.push("nadra");
+  out.compagnon=out.compagnons.includes(raw.compagnon)?raw.compagnon:(out.compagnons[0]||null);
+  if(raw.c&&typeof raw.c==="object"&&typeof raw.c.n==="string"){
+    const gain=raw.c.gain&&typeof raw.c.gain==="object"?raw.c.gain:{};
+    out.c={n:raw.c.n.slice(0,100),pv:clamp(raw.c.pv,0,9999),max:clamp(raw.c.max,1,9999),f:clamp(raw.c.f,0,999),bluff:clamp(raw.c.bluff,0,1),t:["cuirasse","rage"].includes(raw.c.t)?raw.c.t:"",log:typeof raw.c.log==="string"?raw.c.log.slice(0,500):"",vu:["lourd","rapide","garde"].includes(raw.c.vu)?raw.c.vu:"lourd",i:["lourd","rapide","garde"].includes(raw.c.i)?raw.c.i:"lourd",type:["histoire","front","contrat","epreuve","hyene","vautour"].includes(raw.c.type)?raw.c.type:"contrat",gain:{or:clamp(gain.or||0,0,999999),r:clamp(gain.r||0,0,99999),f:clamp(gain.f||0,0,999),eau:clamp(gain.eau||0,0,999),t:clamp(gain.t||0,0,100),max:clamp(gain.max||0,0,999),pv:clamp(gain.pv||0,-999,999),cout:clamp(gain.cout||0,0,999999),to:typeof gain.to==="string"&&H[gain.to]?gain.to:null,fin:typeof gain.fin==="string"?gain.fin.slice(0,500):null,al:Array.isArray(gain.al)&&gain.al.length===2&&typeof gain.al[0]==="string"&&typeof gain.al[1]==="string"?[gain.al[0],gain.al[1]]:null,compagnon:["ilan","nadra"].includes(gain.compagnon)?gain.compagnon:null,lien:Array.isArray(gain.lien)&&["ilan","nadra"].includes(gain.lien[0])?[gain.lien[0],clamp(gain.lien[1],0,99)]:null},compagnonUtilise:!!raw.c.compagnonUtilise,u:{ilan:clamp(raw.c.u&&raw.c.u.ilan,0,9),nadra:clamp(raw.c.u&&raw.c.u.nadra,0,9)},revele:!!raw.c.revele};
+  }else out.c=null;
+  if(out.v==="hist"&&!out.h)out.v="camp";
+  if(out.v==="combat"&&!out.c)out.v="camp";
+  if(out.v==="front"&&out.front>=FRONTS.length)out.v="ysra";
+  if(out.v==="epreuve"&&out.g>=EPREUVES.length)out.v="camp";
+  if(out.v.startsWith("contrat")){const idx=Number(out.v.slice(7));if(!CONTRATS[out.g]||!CONTRATS[out.g][idx])out.v=out.acte===2?"camp2":"camp";}
+  return out;
+}
+let s=init();
+function chargerSauvegarde(){
+  try{const saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&saved.version===SAVE_VERSION&&saved.state){s=normaliser(saved.state);return;}}
+  catch(e){}
+  // Migration automatique de l'ancienne sauvegarde locale.
+  try{const old=JSON.parse(localStorage.getItem(LEGACY_KEY)||"null");if(old&&old.v){s=normaliser(old);s.hRoot=s.h; sauvegarder();setTimeout(()=>statut("Ancienne sauvegarde convertie vers le nouveau format."),0);return;}}
+  catch(e){}
+}
+function sauvegarder(){try{localStorage.setItem(KEY,JSON.stringify({version:SAVE_VERSION,savedAt:new Date().toISOString(),state:s}));statut("Partie sauvegardée automatiquement.");}catch(e){statut("Sauvegarde locale indisponible : exporte une copie JSON.");}}
+function statut(message){const el=document.getElementById("saveStatus");if(el)el.textContent=message;}
+chargerSauvegarde();
+const $=i=>document.getElementById(i), rnd=a=>a[Math.floor(Math.random()*a.length)];
+function btn(t,sub,fn,off){const b=document.createElement("button");b.textContent=t;b.disabled=!!off;if(sub){const m=document.createElement("small");m.textContent=sub;b.append(m)}b.onclick=fn;$("actions").append(b)}
+function gagner(n){let m="";s.compagnons.forEach(k=>{const a=NIV(k);s.lien[k]=(s.lien[k]||0)+n;const b=NIV(k);if(b>a)m+=" "+NOMC[k]+" passe au niveau "+b+" !"});return m.trim()}
+function aller(v,m){if(v==="camp"&&s.acte===2)v="camp2";s.v=v;s.m=((m||"")+(s.nv?" "+s.nv:"")).trim();s.nv="";render(true)}
+function intention(c){c.i=rnd(["lourd","rapide","garde"]);c.vu=Math.random()<c.bluff?rnd(["lourd","rapide","garde"].filter(x=>x!==c.i)):c.i}
+function combat(e,type,gain){const[n,pv0,f0,bluff]=e;const pv=Math.round(pv0*MULT[s.d]),f=f0*MULT[s.d];const repere=ont("ilan")?Math.max(0,bluff-(NIV("ilan")>=3?.3:.15)):bluff;s.c={n,pv,max:pv,f:Math.round(f*(1+s.g*.08)),t:TRAITS[n]||"",bluff:repere,type,gain,log:ont("ilan")?"Ilan a repéré les habitudes de l'adversaire : il bluffera moins facilement.":"Le combat commence.",compagnonUtilise:false,u:{ilan:0,nadra:0},revele:false};intention(s.c);aller("combat")}
+function tour(a){
+  const c=s.c,F=s.f+rnd([-1,0,1]);let fait=0,recu=0,txt="";const cf=ef(c);
+  const coup={lourd:cf*2,rapide:cf,garde:0}[c.i];
+  if(a==="frappe"){fait=c.i==="garde"?Math.floor(F/3):F;recu=c.i==="garde"?Math.ceil(cf/2):coup;txt=c.i==="rapide"?"Tu prends l'ennemi de vitesse, coup pour coup.":c.i==="garde"?"Ta lame glisse sur sa défense et il riposte.":"Tu touches, mais son coup t'écrase."}
+  if(a==="parade"){if(c.i==="lourd"){fait=Math.round(F*1.6);txt="Parade parfaite ! Tu ripostes dans l'ouverture."}else if(c.i==="rapide"){recu=Math.ceil(cf/2);txt="Tu amortis une partie des coups."}else txt="Vous vous observez."}
+  if(a==="feinte"){if(c.i==="garde"){fait=F*2;txt="Feinte réussie ! Sa garde explose."}else{fait=Math.floor(F/3);recu=coup;txt="Ta feinte tombe dans le vide."}}
+  if(a==="eau"){if(s.eau<=0)return;s.eau--;s.pv=Math.min(s.max,s.pv+Math.round(s.max*.5));recu=coup;txt="Tu bois à la gourde."}
+  if(a==="ilan"||a==="nadra"){if(!ont(a)||c.u[a]>=MAXU(a))return;c.u[a]++;
+    if(a==="ilan"){recu=0;fait=NIV("ilan")>=3?Math.floor(F/2):0;c.revele=true;txt="Ilan jette une poignée de sable : l'ennemi rate son tour."}
+    else{fait=Math.round(F*[1.5,2,2.5][NIV("nadra")-1]);recu=Math.ceil(coup/2);txt="Nadra se jette dans la mêlée."}}
+  if(a==="frappe"&&c.t==="cuirasse"&&fait>1)fait=Math.ceil(fait/2);
+  if(c.vu!==c.i&&a!=="ilan")txt="C'était un bluff ! "+txt;
+  if(fait>0&&ont("nadra")&&a!=="nadra"&&!c.compagnonUtilise){const bn=[10,15,20][NIV("nadra")-1];fait+=bn;c.compagnonUtilise=true;txt+=" Nadra profite d'une ouverture et ajoute "+bn+" dégâts !";}
+  c.pv=Math.max(0,c.pv-fait);
+  if(c.pv<=0)recu=0;
+  s.pv=Math.max(0,s.pv-recu);
+  c.log=txt+" Dégâts infligés : "+fait+". Dégâts reçus : "+recu+".";
+  if(c.pv<=0)return victoire();
+  if(s.pv<=0)return defaite();
+  intention(c);if(c.revele){c.vu=c.i;c.revele=false}render();
+}
+function victoire(){
+  const c=s.c;s.c=null;s.nv=gagner(1);
+  if(c.type==="histoire"){appliquer(c.gain);return}
+  if(c.type==="front"){const F=FRONTS[s.front];s.front++;s.t=clamp(s.t+F[3],0,100);s.or=clamp(s.or+120,0,999999);s.max+=10;s.pv=s.max;return aller(s.front<3?"camp":"ysra",F[0]+" est gagnée. Ton territoire grandit, tes troupes reprennent courage.")}
+  if(c.type==="contrat"){s.or=clamp(s.or+(c.gain.or||0),0,999999);s.r=clamp(s.r+(c.gain.r||0),0,99999);return aller("camp",c.n+" est à terre. Tu gagnes "+c.gain.or+" pièces et "+c.gain.r+" de renom.")}
+  if(c.type==="epreuve"){s.g++;s.max+=10;s.f+=2;s.pv=s.max;return aller("camp","Épreuve réussie. Tu es désormais "+GRADES[s.g]+". Tes points de vie et ta force augmentent.")}
+  if(c.type==="hyene"){s.pv=Math.min(s.max,s.pv+Math.round(s.max*.6));return aller("entre")}
+  aller("fin_chef");
+}
+function defaite(){const p=Math.floor(s.or/2);s.c=null;s.or-=p;s.pv=s.max;aller("camp","Tu t'effondres. On te traîne jusqu'au camp et on se sert dans ta bourse (-"+p+" pièces). Observe la posture adverse avant d'agir.")}
+const FINS={fin_fidele:["Le serment des deux frères","Tu ne prends pas le brassard comme un trophée. Tu le poses entre Hyène et Vautour. « Je ne servirai pas l'un contre l'autre. Je servirai ce que vous avez construit. » Hyène baisse les yeux, ému malgré lui. Vautour reste silencieux, puis pose sa main sur celle de son frère. Pour la première fois depuis longtemps, ils se tiennent côte à côte sans chercher à avoir le dernier mot. Tu deviens leur bras droit. H&V garde ses deux fondateurs, et toi, tu devras veiller à ce que leur serment survive à leur légende."],fin_libre:["La route libre","Tu poses ton brassard sur la table. Hyène ne tente pas de te retenir. « Tu as raison de choisir ta route », dit-il. Vautour te remet la vieille carte de la citerne. « Pour que tu n'oublies pas d'où nous sommes partis. » Tu quittes H&V avec ta lame, tes pièces et un nom que tout le désert connaît. Derrière toi, les deux frères restent face à face : leur dispute n'est pas terminée, mais aucun n'ordonne qu'on te poursuive."],fin_chef:["Le désert a un nouveau maître","Vautour baisse sa lance. Hyène se relève lentement et regarde le brassard que tu viens de gagner. « Alors, fais mieux que nous », souffle-t-il. Vautour te remet les clés du camp sans un mot. Les mercenaires frappent leurs boucliers : H&V a un nouveau chef. Tu n'as pas seulement vaincu deux combattants ; tu as hérité de leur serment, de leurs erreurs et de tous ceux qui comptent sur eux. La Maison Djima va devoir apprendre ton nom."]};
+function appliquer(e){
+  s.or=clamp(s.or+(e.or||0)-(e.cout||0),0,999999);s.r=clamp(s.r+(e.r||0),0,99999);s.f=clamp(s.f+(e.f||0),1,999);s.eau=clamp(s.eau+(e.eau||0),0,999);s.t=clamp(s.t+(e.t||0),0,100);
+  if(e.max){s.max+=e.max;s.pv+=e.max}
+  if(e.pv)s.pv=clamp(s.pv+e.pv,1,s.max);
+  if(e.al)s.al[e.al[0]]=e.al[1];
+  if(e.lien&&["ilan","nadra"].includes(e.lien[0])){const a=NIV(e.lien[0]);s.lien[e.lien[0]]=clamp((s.lien[e.lien[0]]||0)+e.lien[1],0,999);const b=NIV(e.lien[0]);if(b>a)s.nv=NOMC[e.lien[0]]+" passe au niveau "+b+" !"}
+  if(e.compagnon&&["ilan","nadra"].includes(e.compagnon)){if(!s.compagnons.includes(e.compagnon))s.compagnons.push(e.compagnon);if(!s.compagnon)s.compagnon=e.compagnon;}
+  if(e.to){s.h=e.to;return aller("hist")}
+  if(e.fin){const k=s.hRoot||s.h;if(k&&!s.vus.includes(k))s.vus.push(k);if(s.h&&!s.vus.includes(s.h))s.vus.push(s.h);s.h=null;s.hRoot=null;return aller("camp",e.fin)}
+}
+function choisir(e){
+  if((e.cout||0)>s.or||(e.req&&!s.al[e.req]))return;
+  if(e.combat){const g=Object.assign({},e);delete g.combat;if(!g.to&&!g.fin)g.to=null;s.pv=s.max;return combat(e.combat,"histoire",g)}
+  appliquer(e);
+}
+function ouvrir(k){s.h=k;s.hRoot=k;aller("hist")}
+function equipeBloc(){
+  if(!s.compagnons.length)return "";
+  return "<p><b>Équipe :</b> "+s.compagnons.map(k=>{const l=NIV(k),x=s.lien[k]||0,nxt=l===1?3:l===2?7:null;return NOMC[k]+", "+ROLEC[k]+" (niveau "+l+(nxt?" · lien "+x+"/"+nxt:" · niveau max")+")"}).join(" · ")+"</p>";
+}
+function actionsCompagnons(){
+  if(ont("ilan")){const l=NIV("ilan");btn("Ilan : chercher une citerne",s.cd.ilan?"Il est déjà parti : repose-toi d'abord":"Eau ou or, selon la chance · +1 lien",()=>{s.cd.ilan=1;let m;if(Math.random()<.7){const g=1+(l>=3?1:0)+(l>=2&&Math.random()<.5?1:0);s.eau=clamp(s.eau+g,0,999);m="Ilan revient avec "+g+" gourde"+(g>1?"s":"")+" d'eau fraîche."}else{const o=15+10*l;s.or=clamp(s.or+o,0,999999);m="Ilan n'a trouvé qu'un coffre abandonné : +"+o+" or."}s.nv=gagner(1);aller("camp",m)},!!s.cd.ilan)}
+  if(ont("nadra")){const cap=3*NIV("nadra");btn("Nadra : s'entraîner ensemble",s.cd.nadra?"Elle est fatiguée : repose-toi d'abord":(s.ent>=cap?"Elle ne peut plus rien t'apprendre à ce niveau de lien":"Force +1 · +1 lien"),()=>{s.cd.nadra=1;s.ent++;s.f=clamp(s.f+1,1,999);s.nv=gagner(1);aller("camp","Vous vous battez jusqu'à la nuit. Force +1.")},!!s.cd.nadra||s.ent>=cap)}
+  [["ilan",2,"ci2"],["nadra",2,"cn2"],["ilan",3,"ci3"],["nadra",3,"cn3"]].forEach(([k,n,key])=>{if(ont(k)&&NIV(k)>=n&&!s.vus.includes(key))btn("★ "+H[key].t,"Histoire de "+NOMC[k]+" · niveau "+n,()=>ouvrir(key))});
+}
+function render(move){
+  $("actions").textContent="";
+  $("fiche").innerHTML=`<span>${GRADES[s.g]}</span><span>PV ${s.pv}/${s.max}</span><span>Force ${s.f}</span><span>Or ${s.or}</span><span>Eau ${s.eau}</span><span>${s.acte===2?"Désert "+s.t+" %":"Renom "+s.r+(s.g<4?"/"+SEUILS[s.g]:"")}</span>`;
+  let t="",h="";const esc=x=>String(x).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));const P=x=>"<p>"+x+"</p>";
+  if(s.v==="intro"){t="Le puits de la dernière chance";h=P("Dans l'Empire désertique, qui n'a ni eau ni protecteur ne vit pas longtemps. Toi, tu n'as plus ni l'un ni l'autre.")+P("Sous une tente, deux frères te jaugent. <b>Hyène</b>, l'aîné, sourit comme s'il te connaissait déjà. <b>Vautour</b>, son cadet, ne dit rien et observe tes mains, tes bottes, ta lame.")+P("Ils ont fondé H&amp;V après avoir tout perdu dans le désert. Hyène négocie, rassemble et promet. Vautour organise, prévoit et tranche. Leur devise est la même ; leur idée de la protéger ne l'est pas toujours. « Chez H&amp;V, dit Hyène, on ne demande pas d'où tu viens. On demande ce que tu veux défendre. » Vautour ajoute : « Et si tu promets, tu tiens. »")+P("<b>En combat</b>, lis la posture de l'adversaire :<br>• arme levée : <b>pare</b><br>• attaque rapide : <b>frappe</b><br>• sur la défensive : <b>feinte</b><br>Les meilleurs adversaires bluffent parfois.");btn("Prendre le brassard","Commencer comme Grain de sable",()=>aller("camp"))}
+  else if(s.v==="camp"){t="Camp de H&V";h=(s.m?P("<b>"+esc(s.m)+"</b>"):"")+P("Le vent sent le métal chaud. Au tableau, les contrats attendent.");
+    if(s.compagnons.length){h+=equipeBloc();actionsCompagnons();}
+    (HG[s.g]||[]).forEach(hk=>{if(H[hk]&&!s.vus.includes(hk))btn("★ "+H[hk].t,"Une histoire à vivre",()=>ouvrir(hk))});
+    CONTRATS[s.g].forEach((k,i)=>btn(k.t,"Contrat · "+k.or+" or, "+k.r+" renom",()=>aller("contrat"+i)));
+    if(s.g<4){
+      const nadraPasse=s.g===1&&s.al.nadra==="oui";
+      btn(nadraPasse?"Nadra reconnaît ton aide : promotion":"Épreuve : devenir "+GRADES[s.g+1],nadraPasse?"Elle ne te défie pas. Tu passes directement au grade suivant.":s.r>=SEUILS[s.g]?"Duel de promotion":"Il faut "+SEUILS[s.g]+" de renom",()=>{
+        if(nadraPasse){s.g++;s.max+=10;s.f+=2;s.pv=s.max;aller("camp","Nadra s'écarte du cercle. « Tu as aidé ma famille quand personne ne voulait le faire. Je ne vais pas te demander de me combattre. Ce grade est à toi. » Tu passes directement Chacal → Faucon.");}
+        else aller("epreuve");
+      },!nadraPasse&&s.r<SEUILS[s.g]);
+    }
+    else btn("La tente des frères",s.r>=SEUILS[3]+40?"Le dernier choix":"Il faut "+(SEUILS[3]+40)+" de renom",()=>aller("tente"),s.r<SEUILS[3]+40);
+    btn("Se reposer","Gratuit · tous les PV",()=>{s.pv=s.max;s.cd={ilan:0,nadra:0};aller("camp","Tu dors à l'ombre. Tes blessures se referment.")},s.pv===s.max&&!s.cd.ilan&&!s.cd.nadra);
+    btn("Marchand","Eau et équipement",()=>aller("marche"))}
+  else if(s.v.startsWith("contrat")){const k=CONTRATS[s.g][+s.v.slice(7)];t=k.t;h=P(k.p)+P("Comment t'y prends-tu ?");
+    btn("Attaquer de face",k.or+" or, "+k.r+" renom",()=>combat(k.e,"contrat",k));
+    btn("Tendre une embuscade","Ennemi affaibli d'un quart, renom réduit de moitié",()=>{const e=[...k.e];e[1]=Math.round(e[1]*.75);combat(e,"contrat",{or:k.or,r:Math.ceil(k.r/2)})});
+    btn("Retour au camp","",()=>aller("camp"))}
+  else if(s.v==="epreuve"){const e=EPREUVES[s.g];t="Épreuve de grade";h=P(e[4]);btn("Entrer dans le cercle",e[0],()=>{s.pv=s.max;combat(e,"epreuve")});btn("Pas encore","",()=>aller("camp"))}
+  else if(s.v==="marche"){t="Le marchand";h=(s.m?P("<b>"+esc(s.m)+"</b>"):"")+P("« Ici l'eau coûte moins que la vie. De peu. »");
+    const lp=40+30*s.lame,cp=40+30*s.cuir;
+    btn("Une gourde d'eau","12 or · rend la moitié des PV en combat",()=>{if(s.or<12)return;s.or-=12;s.eau++;aller("marche","Gourde achetée.")},s.or<12);
+    btn("Affûter la lame",lp+" or · force +2",()=>{if(s.or<lp||s.lame>=3)return;s.or-=lp;s.lame++;s.f+=2;aller("marche","La lame chante.")},s.or<lp||s.lame>=3);
+    btn("Renforcer le cuir",cp+" or · PV max +10",()=>{if(s.or<cp||s.cuir>=3)return;s.or-=cp;s.cuir++;s.max+=10;s.pv+=10;aller("marche","Le cuir est plus épais.")},s.or<cp||s.cuir>=3);
+    btn("Retour au camp","",()=>aller("camp"))}
+  else if(s.v==="combat"){const c=s.c;t="Contre "+c.n;const bar=(n,v,m,cl)=>`<div class="pv ${cl}"><span><em>${esc(n)}</em><em>${v}/${m}</em></span><div><i style="width:${clamp(v/m*100,0,100)}%"></i></div></div>`;
+    h=bar(c.n,c.pv,c.max,"")+bar("Toi",s.pv,s.max,"moi")+`<p class="intent">Ton adversaire est ${INTENTS[c.vu]}</p>${c.t?`<p><b>${TXT[c.t]}</b></p>`:""}<p class="log">${c.log}</p>`;
+    btn("Frapper","Contre une attaque rapide",()=>tour("frappe"));btn("Parer","Contre un coup lourd",()=>tour("parade"));btn("Feinter","Contre une défense",()=>tour("feinte"));btn("Boire ("+s.eau+")","Rend la moitié des PV",()=>tour("eau"),!s.eau);
+    s.compagnons.forEach(k=>{const r=MAXU(k)-((c.u&&c.u[k])||0);btn(k==="ilan"?"Ilan : jeter du sable":"Nadra : charge",(k==="ilan"?"Tu évites l'attaque, l'ennemi ne bluffe plus au tour suivant":"Gros dégâts, tu encaisses moitié moins")+" · "+r+" restant"+(r>1?"s":""),()=>tour(k),r<=0)})}
+  else if(s.v==="tente"){t="La tente des frères";h=P("La nuit est tombée sur le camp. Pour la première fois, les deux frères t'ont convoqué sans leurs officiers. Sur la table repose le brassard de commandement, à côté d'une vieille carte brûlée : celle de leur première citerne.")+P("Hyène parle le premier : « On a bâti H&V pour que personne ne décide plus jamais qui mérite de boire. Je veux que cette organisation reste une famille, même quand elle sera assez puissante pour gouverner le désert. »")+P("Vautour croise les bras. « Une famille sans règles finit par se dévorer. J'ai tenu les comptes, les routes et les hommes pendant que mon frère promettait un avenir. Je ne laisserai pas tout s'effondrer pour une belle parole. »")+P("Ils ne se regardent pas. Tu comprends alors que le dernier examen n'est pas seulement le tien : les deux frères attendent de savoir si leur œuvre peut survivre à leurs désaccords.");
+    btn("Jurer fidélité aux deux frères","Devenir leur bras droit et préserver leur pacte",()=>aller("fin_fidele"));btn("Les défier et prendre le commandement","Deux duels · imposer ta propre voie",()=>{s.pv=s.max;combat(["Hyène",100,12,.4],"hyene")});btn("Partir sans renier leur histoire","Quitter H&V",()=>aller("fin_libre"))}
+  else if(s.v==="entre"){t="Le dernier des deux";h=P("Hyène reste à genoux, le souffle court. Il ne cherche pas à se relever. « Tu vois ? C'est toujours pareil avec lui. Il croit qu'il doit porter tout le poids du monde. »")+P("Vautour ramasse sa lance. Son visage est fermé, mais sa voix tremble légèrement : « Assez. Tu as battu mon frère. Maintenant, regarde-moi et dis-moi que tu comprends ce que tu t'apprêtes à briser. » Il pose devant toi le vieux brassard de leur première compagnie.")+P("Hyène ne te demande pas de l'épargner. Il te demande seulement de te souvenir qu'ils étaient deux avant d'être des chefs.");btn("Affronter Vautour","Le dernier duel · le sort de H&V",()=>combat(["Vautour",110,13,.2],"vautour"))}
+  else if(s.v==="hist"&&H[s.h]){const n=H[s.h];t=n.t;h=n.p.map(P).join("");
+    n.c.forEach(([l,a,e])=>{const man=e.req&&!s.al[e.req],off=e.cout>s.or||man;btn(l,e.cout>s.or?"Il te faut "+e.cout+" or":(man?"Il faut un accord avec "+PAYS.find(p=>p[0]===e.req)[1]:a),()=>choisir(e),off)})}
+  else if(s.v==="camp2"){t="Acte II · La guerre des sables";
+    if(s.compagnons.length){h=equipeBloc();actionsCompagnons();}
+    h=(h||"")+(s.m?P("<b>"+esc(s.m)+"</b>"):"")+P("Tu tiens <b>"+s.t+" %</b> du désert. La Maison Djima n'en contrôle officiellement que 42 %. Il te faut des alliés, puis trois victoires.")+P(PAYS.map(([k,n])=>n+" : <b>"+(s.al[k]?"accord conclu":s.vus.includes(k)?"pas d'accord":"à rencontrer")+"</b>").join("<br>"));
+    PAYS.forEach(([k,n])=>{if(!s.vus.includes(k))btn("Ambassade : "+n,"",()=>ouvrir(k))});
+    X2.forEach(k=>{if(!s.vus.includes(k))btn("★ "+H[k].t,"Une histoire à vivre",()=>ouvrir(k))});
+    const F=FRONTS[s.front],nb=PAYS.filter(([k])=>s.al[k]).length,ok=s.front>0||nb>=2;
+    btn(F[0],ok?"Grande bataille "+(s.front+1)+" sur 3":"Il faut 2 accords",()=>aller("front"),!ok);
+    btn("Escarmouche","Contrat répétable · 70 or",()=>combat(["Patrouille Djima",90,10,.2],"contrat",{or:70,r:10}));
+    btn("Se reposer","Gratuit · tous les PV",()=>{s.pv=s.max;s.cd={ilan:0,nadra:0};aller("camp","Tes blessures se referment.")},s.pv===s.max&&!s.cd.ilan&&!s.cd.nadra);
+    btn("Marchand","Eau et équipement",()=>aller("marche"))}
+  else if(s.v==="front"){const F=FRONTS[s.front];t=F[0];const aide=[];
+    if(s.al.nostri)aide.push("les Nostris frappent les premiers (ennemi -20 % de PV)");
+    if(s.al.valdo==="soldats")aide.push("les soldats de Valdoria l'usent (force ennemie -2)");
+    if(s.al.eaux)aide.push("les porteurs d'eau te donnent une gourde");
+    if(s.al.cercle)aide.push("les lettres sèment le doute (plus aucun bluff)");
+    if(s.al.cite==="commerce")aide.push("le commerce de la Cité-État finance la campagne (+15 or déjà reçus)");
+    if(ont("nadra")&&NIV("nadra")>=2)aide.push("Nadra mène l'avant-garde (ennemi -10 % de PV)");
+    if(ont("ilan")&&NIV("ilan")>=2)aide.push("Ilan sabote les réserves ennemies (force -1)");
+    h=P(F[1])+(aide.length?P("<b>Tes alliés :</b> "+aide.join(" ; ")+"."):"");
+    btn("Lancer l'assaut","",()=>{const e=[...F[2]];if(s.al.nostri)e[1]=Math.round(e[1]*.8);if(s.al.valdo==="soldats")e[2]-=2;if(s.al.cercle)e[3]=0;if(s.al.eaux)s.eau++;if(ont("nadra")&&NIV("nadra")>=2)e[1]=Math.round(e[1]*.9);if(ont("ilan")&&NIV("ilan")>=2)e[2]=Math.max(1,e[2]-1);s.pv=s.max;combat(e,"front")});
+    btn("Retour au camp","",()=>aller("camp"))}
+  else if(s.v==="ysra"){t="Ysra Djima";h=P("La maîtresse de la Maison Djima ne se lève pas. « Tu as gagné. Maintenant, dis-moi qui donnera à boire à tous ces gens. »");
+    btn("Lui imposer un pacte",s.al.eaux?"L'eau des alliés le rend possible":"Il faut l'accord avec l'Empire des Eaux",()=>aller("fin_pacte"),!s.al.eaux);
+    btn("Prendre son trône","",()=>aller("fin_trone"));btn("Briser le sceau et libérer les villages","",()=>aller("fin_libres"))}
+  else if(FINS2[s.v]){const f=FINS2[s.v];t=f[0];const suite=[];
+    if(s.al.cite==="dette")suite.push("Un mois plus tard, la banque de la Cité-État réclame sa dette, avec les intérêts.");
+    if(s.al.valdo==="soldats")suite.push("Les soldats de Valdoria ne repartent pas. Ils campent près des mines.");
+    if(s.al.cercle)suite.push("L'homme en gris revient. Il est temps, dit-il, de rendre un service au Cercle.");
+    h=P(f[1])+suite.map(P).join("")+P("Tu termines avec "+s.t+" % du désert sous ta bannière.");btn("Rejouer","",nouvelle)}
+  else{const f=FINS[s.v];t=f[0];h=P(f[1]);
+    btn("Continuer : acte II","La guerre contre la Maison Djima",()=>{s.acte=2;s.g=4;s.max+=20;s.pv=s.max;s.or+=100;aller("camp",s.v==="fin_libre"?"Tu as fondé ta propre bande. La Maison Djima vient de brûler ton premier village : c'est la guerre.":"La Maison Djima saisit les mines de H&V. C'est la guerre, et c'est toi qui la mènes.")});
+    btn("Rejouer depuis le début","",nouvelle)}
+  $("diff").textContent="Difficulté : "+NOMD[s.d];
+  $("titre").textContent=t;$("corps").innerHTML=h;
+  sauvegarder();
+  if(move){window.scrollTo(0,0);$("titre").focus({preventScroll:true})}
+}
+function nouvelle(){const d=s.d;s=init();s.d=d;sauvegarder();render(true);statut("Nouvelle partie créée.")}
+function exporter(){
+  const payload={game:"Les crocs de H&V",version:SAVE_VERSION,exportedAt:new Date().toISOString(),state:s};
+  const txt=JSON.stringify(payload,null,2),box=$("saveBox");box.hidden=false;box.value=txt;box.select();
+  try{navigator.clipboard.writeText(txt).then(()=>statut("Sauvegarde copiée. Colle-la dans un fichier texte pour la garder."),()=>statut("Copie le texte affiché pour garder ta sauvegarde."))}catch(e){statut("Copie le texte affiché pour garder ta sauvegarde.")}
+}
+function importerTexte(str){
+  try{const data=JSON.parse(String(str||""));if(!data||data.game!=="Les crocs de H&V"||data.version!==SAVE_VERSION||!data.state)throw new Error("Format ou version non reconnu.");s=normaliser(data.state);sauvegarder();render(true);$("saveBox").hidden=true;statut("Sauvegarde importée avec succès.");}
+  catch(err){statut("Import impossible : "+(err.message||"texte invalide"));}
+}
+function importer(file){if(!file)return;const reader=new FileReader();reader.onload=()=>importerTexte(reader.result);reader.onerror=()=>statut("Impossible de lire ce fichier.");reader.readAsText(file);}
+let armeNew=false;
+$("newGame").addEventListener("click",e=>{const b=e.currentTarget;if(!armeNew){armeNew=true;b.textContent="Confirmer : effacer la partie";setTimeout(()=>{armeNew=false;b.textContent="Nouvelle partie"},4000);return}armeNew=false;b.textContent="Nouvelle partie";nouvelle()});
+$("diff").addEventListener("click",()=>{s.d=(s.d+1)%3;render()});
+// Panneau admin : triche locale, protégée par un code simple (pas de vraie sécurité)
+const ADMIN_CODE="12\"'5";let adminOuvert=false;
+function adminAfficher(){$("adminLock").hidden=adminOuvert;$("adminTools").hidden=!adminOuvert;if(adminOuvert){$("adminF").value=s.f;$("adminE").value=s.max}}
+$("adminBtn").addEventListener("click",()=>{const p=$("admin");p.hidden=!p.hidden;$("adminMsg").textContent="";adminAfficher()});
+$("adminOk").addEventListener("click",()=>{if($("adminCode").value.trim()===ADMIN_CODE){adminOuvert=true;$("adminCode").value="";$("adminMsg").textContent="Panneau déverrouillé.";adminAfficher()}else $("adminMsg").textContent="Code incorrect."});
+$("adminCode").addEventListener("keydown",e=>{if(e.key==="Enter")$("adminOk").click()});
+$("adminApply").addEventListener("click",()=>{if(!adminOuvert)return;s.f=clamp($("adminF").value,1,999);s.max=clamp($("adminE").value,1,9999);s.pv=s.max;render();adminAfficher();$("adminMsg").textContent="Appliqué : force "+s.f+", endurance "+s.max+" (PV remis au maximum)."});
+$("adminClose").addEventListener("click",()=>{adminOuvert=false;$("admin").hidden=true;adminAfficher()});
+$("importText").addEventListener("click",()=>{const box=$("saveBox");if(box.hidden||!box.value.trim()){box.hidden=false;box.value="";box.placeholder="Colle ici ta sauvegarde, puis clique à nouveau sur « Importer le texte collé ».";box.focus();return}importerTexte(box.value)});
+$("exportSave").addEventListener("click",exporter);
+$("importSaveButton").addEventListener("click",()=>$("importSave").click());
+$("importSave").addEventListener("change",e=>{importer(e.target.files&&e.target.files[0]);e.target.value="";});
+render();
+</script>
+
+</body></html>
